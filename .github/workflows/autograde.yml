@@ -1,0 +1,92 @@
+name: Autograde Report and Runs
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  autograde:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate report, requirements, and run outputs
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import sys
+
+          errors = []
+
+          req_md = Path("requirements.md")
+          if not req_md.exists():
+            errors.append("requirements.md missing")
+
+          report = Path("report.md")
+          if not report.exists():
+            errors.append("report.md missing")
+          else:
+            content = report.read_text(encoding="utf-8", errors="ignore")
+            for token in ["学号", "姓名", "日期"]:
+              if token not in content:
+                errors.append(f"report.md missing token: {token}")
+
+          runs_root = Path("runs/train/YOLOv5")
+          if not runs_root.exists():
+            errors.append("runs/train/YOLOv5 not found， no training outputs found")
+          else:
+            run_dirs = [d for d in runs_root.iterdir() if d.is_dir()]
+            if not run_dirs:
+              errors.append("no run directories in runs/train")
+            else:
+              def check_run(run_dir: Path):
+                missing = []
+                if not (run_dir / "weights" / "best.pt").exists():
+                  missing.append("weights/best.pt")
+                if not list(run_dir.glob("confusion_matrix*.png")):
+                  missing.append("confusion_matrix*.png")
+                if not (run_dir / "results.csv").exists():
+                  missing.append("results.csv")
+                if not (run_dir / "results.png").exists():
+                  missing.append("results.png")
+                if not (run_dir / "args.yaml").exists():
+                  missing.append("args.yaml")
+                return missing
+
+              complete_runs = []
+              for d in run_dirs:
+                missing = check_run(d)
+                if missing:
+                  errors.append(f"{d} missing: {', '.join(missing)}")
+                else:
+                  complete_runs.append(d)
+
+              if not complete_runs:
+                errors.append("no run directory has all required outputs")
+
+          detect_root = Path("runs/detect")
+          if not detect_root.exists():
+            errors.append("runs/detect not found， no detection outputs found")
+          else:
+            detect_dirs = [d for d in detect_root.iterdir() if d.is_dir()]
+            if not detect_dirs:
+              errors.append("no run directories in runs/detect")
+            else:
+              detected = False
+              for d in detect_dirs:
+                imgs = list(d.glob("*.png")) + list(d.glob("*.jpg")) + list(d.glob("*.jpeg"))
+                if imgs:
+                  detected = True
+                  break
+              if not detected:
+                errors.append("runs/detect has no output images (png/jpg/jpeg)")
+
+          if errors:
+            print("Autograde failed:")
+            for e in errors:
+              print("-", e)
+            sys.exit(1)
+
+          print("Autograde passed: report.md and runs/train outputs found.")
+          PY
