@@ -45,22 +45,17 @@ htmlcov/
 *.log
 
 # Data and outputs
-runs/
 outputs/
-*.csv
 *.tsv
 *.xlsx
 *.xls
 
 # Images and large binaries
-*.png
-*.jpg
 *.jpeg
 *.gif
 *.bmp
 *.tif
 *.tiff
-*.pt
 *.pth
 
 # Temporary files
