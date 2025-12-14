@@ -51,8 +51,13 @@ ultralytics/cfg/default.yaml
 
 ## 操作流程
 
+将本次的一些**关键操作截屏**，存在 report-pics 文件夹内，在本项目的根目录下，写一份 report.md 并上传，作为本次作业的**报告**。
+
+如果修改了超参数或者模型文件，也需要在 report.md 中说明。
+
 ### 图片标记
 
+0. 从github 上clone 数据集，数据集地址：`git@github.com:dusgroup/num1to6dataset.git`
 1. 进入 num1to6dataset ，对 images/test/ 文件夹下的图像文件打标签。
 2. 保存标签文件为 相同文件名.txt
 3. 将所打的标签文件上传到服务器，需要在 num1to6dataset 文件夹下操作：
@@ -77,11 +82,20 @@ git pull
 git checkout main
 git pull
 ```
+
+### 训练准备工作
+1. Clone 本项目
+2. 利用 AI editor 找出本项目所需要的 python 库，生成 requirements.txt 进行安装，requirements.txt 需要上传
+3. 可以调节 train.py 中的超参数，进行训练（以达到最佳效果），如修改了超参数，需要在 report.md 中说明修改了哪些超参数及其取值
+4. 也可以修改 ultralytics/yolo/models/ 下的模型文件，进行训练（以达到最佳效果），如修改了模型文件，需要在 report.md 中说明修改了哪些模型文件及其改动内容
+
+
 ### 训练
-在安装有python 的机器上，进入项目所在的文件夹 digitRecognition
+进入项目所在的文件夹 digitRecognition
 ```bash
 python train.py
 ```
+
 运行所得的结果文件存放在 `runs/train/YOLOv5` 下，有一个训练的结果示例如 `runs/train/YOLOv5_example`。在结果文件中，以下几个比较重要：
 - `weights` 文件夹下的 .pt 文件，是模型的训练所得的结果（即权重系数的值）
 - `confusion_matrix*.png`为模型在测试集上的表现（即正确值的数量对预测值的数量(比值)）**这个文件需要上传，作为结果**
@@ -95,4 +109,7 @@ python train.py
 python val.py
 ```
 
-### 
+### 推理
+```
+python detect.py
+```
