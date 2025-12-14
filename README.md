@@ -108,8 +108,10 @@ python train.py
 ```bash
 python val.py
 ```
+将检验结果上传。
 
 ### 推理
 ```
 python detect.py
 ```
+将推理结果上传。
