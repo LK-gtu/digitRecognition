@@ -11,13 +11,17 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Validate report and run outputs
+      - name: Validate report, requirements, and run outputs
         run: |
           python - <<'PY'
           from pathlib import Path
           import sys
 
           errors = []
+
+          req_md = Path("requirements.md")
+          if not req_md.exists():
+            errors.append("requirements.md missing")
 
           report = Path("report.md")
           if not report.exists():
@@ -30,7 +34,7 @@ jobs:
 
           runs_root = Path("runs/train/YOLOv5")
           if not runs_root.exists():
-            errors.append("runs/train not found")
+            errors.append("runs/train/YOLOv5 not found， no training outputs found")
           else:
             run_dirs = [d for d in runs_root.iterdir() if d.is_dir()]
             if not run_dirs:
@@ -60,6 +64,23 @@ jobs:
 
               if not complete_runs:
                 errors.append("no run directory has all required outputs")
+
+          detect_root = Path("runs/detect")
+          if not detect_root.exists():
+            errors.append("runs/detect not found， no detection outputs found")
+          else:
+            detect_dirs = [d for d in detect_root.iterdir() if d.is_dir()]
+            if not detect_dirs:
+              errors.append("no run directories in runs/detect")
+            else:
+              detected = False
+              for d in detect_dirs:
+                imgs = list(d.glob("*.png")) + list(d.glob("*.jpg")) + list(d.glob("*.jpeg"))
+                if imgs:
+                  detected = True
+                  break
+              if not detected:
+                errors.append("runs/detect has no output images (png/jpg/jpeg)")
 
           if errors:
             print("Autograde failed:")
