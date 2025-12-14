@@ -45,6 +45,54 @@ ultralytics/cfg/default.yaml
 
 这个工具使用的时候要注意的问题：
 
-- yolo的标签格式必须为.txt文件，保存标签时在工具栏中的“保存”按钮下方，单击“ PascalVOC”按钮切换为YOLO格式。
+- yolo的标签格式必须为 .txt 文件，保存标签时在工具栏中的“保存”按钮下方，单击“ PascalVOC”按钮切换为YOLO格式。
 - 标签列表在处理图像列表的过程中不得更改。保存图像时，classes.txt也将被更新，而以前的注释将不被更新。（**图片中的数字123456，打标签时必须先找到数字1打好标签，再打数字2，依次类推。  ！！！不能按图片中数字顺序打标签**）
 - 训练集和测试集的图片比例为 8：2
+
+## 操作流程
+
+### 图片标记
+
+1. 进入 num1to6dataset ，对 images/test/ 文件夹下的图像文件打标签。
+2. 保存标签文件为 相同文件名.txt
+3. 将所打的标签文件上传到服务器，需要在 num1to6dataset 文件夹下操作：
+```bash
+git branch 你的学号
+git checkout 你的学号
+git add labels/test/*.txt
+git commit -m "你的学号, 图片标签"
+git push origin 你的学号
+```
+4. 在 https://github.com/dusgroup/num1to6dataset 中，创建一个 pull request
+5. 以学号为标记，每一位同学针对学号在前一位（数字更小）的同学的 commit 进行审核并进行合并。学号在第一位的同学审核学号在最后一位的同学的 commit
+6. 合并后，删除以学号命名的分支
+7. 在本地 num1to6dataset 文件夹下操作，切换到 main 分支，删除学号分支
+```bash
+git checkout main
+git branch -D 你的学号
+git pull
+```
+8. 在所有同学都提交了测试数据集的标签后，再次更新本地数据库，在本地 num1to6dataset 文件夹下操作
+```bash
+git checkout main
+git pull
+```
+### 训练
+在安装有python 的机器上，进入项目所在的文件夹 digitRecognition
+```bash
+python train.py
+```
+运行所得的结果文件存放在 `runs/train/YOLOv5` 下，有一个训练的结果示例如 `runs/train/YOLOv5_example`。在结果文件中，以下几个比较重要：
+- `weights` 文件夹下的 .pt 文件，是模型的训练所得的结果（即权重系数的值）
+- `confusion_matrix*.png`为模型在测试集上的表现（即正确值的数量对预测值的数量(比值)）**这个文件需要上传，作为结果**
+- results.csv 这是训练过程结果，残差、每一次训练的损失值、…… **这个文件需要上传，作为结果**
+- ｀results.png` 这是训练过程图 **这个文件需要上传，作为结果**
+- `args.yaml` 这是训练产生的配置文件  **这个文件需要上传，作为结果**
+
+### 检验
+
+```bash
+python val.py
+```
+
+### 
