@@ -1,0 +1,15 @@
+{
+  "test": 538,
+  "val": 404,
+  "train": 2257,
+  "excluded": {
+    "test/invalid_class": 26,
+    "test/missing": 13,
+    "test/incomplete_classes": 1,
+    "test/merge_conflict": 13,
+    "test/orphan_label": 13,
+    "train/unknown_session": 1,
+    "train/incomplete_classes": 5,
+    "train/held_out_day": 1484
+  }
+}

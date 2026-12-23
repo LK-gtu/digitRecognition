@@ -1,23 +1,36 @@
-import warnings, os
-# os.environ["CUDA_VISIBLE_DEVICES"]="-1"                 # 代表用cpu训练 不推荐！没意义！ 而且有些模块不能在cpu上跑
-# os.environ["CUDA_VISIBLE_DEVICES"]="0"                  # 代表用第一张卡进行训练  0：第一张卡 1：第二张卡
-warnings.filterwarnings('ignore')
+"""One training trajectory, two predeclared checkpoints, no test data."""
+from pathlib import Path
+import os
+os.environ.setdefault("YOLO_OFFLINE", "true")
 from ultralytics import YOLO
+from ultralytics.utils.torch_utils import strip_optimizer
 
-if __name__ == '__main__':
-    model = YOLO('ultralytics/cfg/models/v5/yolov5.yaml')
-    # model.load(' ') # loading pretrain weights
-    model.train(data='../num1to6dataset/data.yaml',                 # 数据集配置文件：里面定义了 train/val 路径和类别 names
-                cache=False,                              # 是否缓存数据： True：首次加载后放内存，加速训练但占用内存大 ; False：每个 epoch 都从硬盘重新读
-                imgsz=640,                                # 训练时输入图片的尺寸（长宽），越大越精细，但显存压力越大
-                epochs=100,                               # 训练轮数
-                batch=32,                                 # 每次迭代喂给网络的图片数量
-                close_mosaic=0,                           # 在最后 N 个 epoch 关闭 mosaic 增强；close_mosaic=0表示一直使用mosaic
-                workers=8,                                # DataLoader 线程数，负责读图 & 增强；Linux 系统下一般 4~8 比较合适； Windows 系统下如果出现莫名卡死、无输出，可以尝试改成 0
-                optimizer='SGD',                          # 优化器 SGD
-                # device='0,1',                           # 指定显卡和多卡训练
-                # resume=True,                            # 断点续训： True表示自动从上一次的 last.pt 接着训练
-                # amp=False,                              # 混合精度训练：True（默认）表示用 FP16，加速训练并省显存
-                project='runs/train',                     # 结果保存的根目录
-                name='YOLOv5',                            # 本次实验的子目录名
-                )
+ROOT = Path(__file__).resolve().parent
+EARLY, TOTAL = 8, 20
+
+def check_split(trainer):
+    valid = set(Path("local_data/val.txt").read_text(encoding="utf8").splitlines())
+    held = set(Path("local_data/test.txt").read_text(encoding="utf8").splitlines())
+    observed = set(trainer.test_loader.dataset.im_files)
+    assert observed == valid and not held.intersection(observed), "Unexpected validation set"
+    print(f"Verified validation loader: {len(observed)} images, zero test overlap.")
+
+def snapshot(trainer):
+    if trainer.epoch + 1 == EARLY:
+        strip_optimizer(trainer.last, str(trainer.wdir / "epoch08.pt"))
+
+if __name__ == "__main__":
+    os.chdir(ROOT)
+    if not Path("local_data/fit.yaml").exists():
+        from prepare import prepare
+        prepare()
+    if Path("runs/train/YOLOv5/results.csv").exists():
+        raise FileExistsError("Archive the previous runs directory before retraining.")
+    model = YOLO("ultralytics/cfg/models/v5/yolov5n.yaml")
+    model.add_callback("on_train_start", check_split)
+    model.add_callback("on_model_save", snapshot)
+    model.train(data="local_data/fit.yaml", imgsz=416, epochs=TOTAL,
+                batch=32, workers=2, device=0, cache=False, amp=True,
+                optimizer="AdamW", lr0=0.002, seed=884, deterministic=True,
+                fliplr=0.0, close_mosaic=4, plots=True,
+                project="runs/train", name="YOLOv5", exist_ok=True)
