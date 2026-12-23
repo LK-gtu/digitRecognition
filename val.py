@@ -5,7 +5,7 @@ os.environ.setdefault("YOLO_OFFLINE","true")
 from ultralytics import YOLO
 
 ROOT = Path(__file__).resolve().parent
-WEIGHTS = ROOT / "runs/train/YOLOv5/weights"
+WEIGHTS = ROOT / "runs/train/YOLOv5/seed884/weights"
 MODELS = {"epoch08":"epoch08.pt","epoch20":"last.pt"}
 
 if __name__ == "__main__":

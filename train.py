@@ -24,7 +24,7 @@ if __name__ == "__main__":
     if not Path("local_data/fit.yaml").exists():
         from prepare import prepare
         prepare()
-    if Path("runs/train/YOLOv5/results.csv").exists():
+    if Path("runs/train/YOLOv5/seed884/results.csv").exists():
         raise FileExistsError("Archive the previous runs directory before retraining.")
     model = YOLO("ultralytics/cfg/models/v5/yolov5n.yaml")
     model.add_callback("on_train_start", check_split)
@@ -33,4 +33,4 @@ if __name__ == "__main__":
                 batch=32, workers=2, device=0, cache=False, amp=True,
                 optimizer="AdamW", lr0=0.002, seed=884, deterministic=True,
                 fliplr=0.0, close_mosaic=4, plots=True,
-                project="runs/train", name="YOLOv5", exist_ok=True)
+                project="runs/train/YOLOv5", name="seed884", exist_ok=True)
